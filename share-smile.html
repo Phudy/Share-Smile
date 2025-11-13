@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Share Smile - แบ่งปันรอยยิ้ม</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Kanit', 'Sarabun', sans-serif;
+        }
+        
+        body {
+            background: #fafbfc;
+            overflow-x: hidden;
+        }
+        
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Custom animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.8s ease-out;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 1s ease-out;
+        }
+        
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        /* Gradient backgrounds */
+        .hero-gradient {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .card-gradient {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        
+        /* Glass effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Neumorphism effect */
+        .neu-card {
+            background: #fafbfc;
+            box-shadow: 20px 20px 60px #d5d6d7, -20px -20px 60px #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .neu-card:hover {
+            box-shadow: 10px 10px 30px #d5d6d7, -10px -10px 30px #ffffff;
+            transform: translateY(-5px);
+        }
+        
+        /* Button styles */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Card hover effect */
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Map style */
+        .map-container {
+            height: 400px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0;
+        }
+        
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Tab navigation */
+        .tab-active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Status badge */
+        .status-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+        
+        .status-pending {
+            background: rgba(251, 191, 36, 0.9);
+            color: white;
+        }
+        
+        .status-completed {
+            background: rgba(34, 197, 94, 0.9);
+            color: white;
+        }
+        
+        /* Floating action button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+        
+        /* Input styles */
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Province grid */
+        .province-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        
+        .province-chip {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+        }
+        
+        .province-chip:hover {
+            border-color: #667eea;
+            color: #667eea;
+            transform: scale(1.05);
+        }
+        
+        .province-chip.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Navigation -->
+    <nav class="sticky top-0 z-50 glass shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <div class="text-4xl animate-float">💝</div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-800">Share Smile</h1>
+                        <p class="text-xs text-gray-600">แบ่งปันรอยยิ้ม ส่งต่อความสุข</p>
+                    </div>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-4">
+                    <button onclick="showSection('home')" id="nav-home" class="nav-btn px-6 py-3 rounded-full text-gray-700 hover:bg-gray-100 transition-all">
+                        หน้าหลัก
+                    </button>
+                    <button onclick="showSection('explore')" id="nav-explore" class="nav-btn px-6 py-3 rounded-full text-gray-700 hover:bg-gray-100 transition-all">
+                        ค้นหาผู้ต้องการความช่วยเหลือ
+                    </button>
+                    <button onclick="showSection('add')" id="nav-add" class="btn-primary">
+                        <span class="mr-2">➕</span> เพิ่มข้อมูล
+                    </button>
+                </div>
+                
+                <!-- Mobile menu button -->
+                <button class="md:hidden p-2" onclick="toggleMobileMenu()">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="px-4 py-2 space-y-1">
+                <button onclick="showSection('home'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    หน้าหลัก
+                </button>
+                <button onclick="showSection('explore'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-gray-700 hover:bg-gray-100 rounded-lg">
+                    ค้นหาผู้ต้องการความช่วยเหลือ
+                </button>
+                <button onclick="showSection('add'); toggleMobileMenu()" class="block w-full text-left px-4 py-3 text-white bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg">
+                    เพิ่มข้อมูล
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Section -->
+    <div id="home" class="section">
+        <!-- Hero Section -->
+        <div class="hero-gradient text-white py-20 px-4">
+            <div class="max-w-5xl mx-auto text-center animate-slide-in">
+                <h2 class="text-5xl md:text-6xl font-bold mb-6">
+                    แบ่งปันความรัก<br>ส่งต่อความหวัง
+                </h2>
+                <p class="text-xl md:text-2xl mb-8 opacity-90 max-w-3xl mx-auto">
+                    ร่วมเป็นส่วนหนึ่งในการสร้างรอยยิ้มให้ผู้สูงอายุที่ต้องการความช่วยเหลือทั่วประเทศไทย
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button onclick="showSection('explore')" class="bg-white text-pink-600 px-8 py-4 rounded-full font-semibold hover:shadow-xl transition-all">
+                        🔍 ค้นหาผู้ต้องการความช่วยเหลือ
+                    </button>
+                    <button onclick="showSection('add')" class="bg-pink-700 bg-opacity-30 backdrop-blur text-white px-8 py-4 rounded-full font-semibold hover:bg-opacity-40 transition-all">
+                        ➕ ลงทะเบียนผู้สูงอายุ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <div class="max-w-7xl mx-auto px-4 -mt-10 mb-20">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="neu-card rounded-2xl p-8 text-center animate-slide-in" style="animation-delay: 0.1s">
+                    <div class="text-5xl mb-4">👥</div>
+                    <div class="text-4xl font-bold text-gray-800 mb-2" id="stat-total">247</div>
+                    <div class="text-gray-600">ผู้สูงอายุในระบบ</div>
+                </div>
+                <div class="neu-card rounded-2xl p-8 text-center animate-slide-in" style="animation-delay: 0.2s">
+                    <div class="text-5xl mb-4">✅</div>
+                    <div class="text-4xl font-bold text-green-600 mb-2" id="stat-helped">89</div>
+                    <div class="text-gray-600">ได้รับความช่วยเหลือแล้ว</div>
+                </div>
+                <div class="neu-card rounded-2xl p-8 text-center animate-slide-in" style="animation-delay: 0.3s">
+                    <div class="text-5xl mb-4">🙏</div>
+                    <div class="text-4xl font-bold text-orange-600 mb-2" id="stat-pending">158</div>
+                    <div class="text-gray-600">รอความช่วยเหลือ</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Requests -->
+        <div class="max-w-7xl mx-auto px-4 mb-20">
+            <h3 class="text-3xl font-bold text-center mb-10 text-gray-800">🆕 ผู้สูงอายุที่เพิ่งลงทะเบียน</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="recent-requests">
+                <!-- Recent cards will be populated here -->
+            </div>
+        </div>
+
+        <!-- How it works -->
+        <div class="bg-gradient-to-br from-purple-50 to-pink-50 py-20 px-4">
+            <div class="max-w-5xl mx-auto">
+                <h3 class="text-3xl font-bold text-center mb-12 text-gray-800">🎯 วิธีการใช้งาน</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="text-center animate-slide-in">
+                        <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-3xl">🔍</span>
+                        </div>
+                        <h4 class="text-xl font-semibold mb-2">ค้นหา</h4>
+                        <p class="text-gray-600">ค้นหาผู้สูงอายุที่ต้องการความช่วยเหลือในพื้นที่ของคุณ</p>
+                    </div>
+                    <div class="text-center animate-slide-in" style="animation-delay: 0.2s">
+                        <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-3xl">💝</span>
+                        </div>
+                        <h4 class="text-xl font-semibold mb-2">ช่วยเหลือ</h4>
+                        <p class="text-gray-600">ส่งความช่วยเหลือด้วยวิธีที่คุณสะดวก</p>
+                    </div>
+                    <div class="text-center animate-slide-in" style="animation-delay: 0.4s">
+                        <div class="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-3xl">😊</span>
+                        </div>
+                        <h4 class="text-xl font-semibold mb-2">สร้างรอยยิ้ม</h4>
+                        <p class="text-gray-600">ร่วมสร้างความสุขให้ผู้สูงอายุทั่วประเทศ</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- === NEW: Call to Action Section === -->
+        <div class="bg-white py-20 px-4">
+            <div class="max-w-3xl mx-auto text-center animate-slide-in">
+                <h3 class="text-4xl font-bold text-gray-800 mb-6">
+                    💌 คุณก็เป็นส่วนหนึ่งของการเปลี่ยนแปลงได้
+                </h3>
+                <p class="text-xl text-gray-600 mb-10">
+                    ทุกการแบ่งปันคือความหวัง ทุกรอยยิ้มคือพลัง 
+                    <br class="hidden sm:block">
+                    ร่วมเป็นส่วนหนึ่งกับเราในการสร้างสังคมที่อบอุ่นและเปี่ยมไปด้วยรอยยิ้ม
+                </p>
+                <button onclick="showSection('explore')" class="btn-primary" style="padding: 16px 40px; font-size: 18px;">
+                    เริ่มต้นช่วยเหลือตอนนี้
+                </button>
+            </div>
+        </div>
+
+        <!-- === NEW: About the Founder Section === -->
+        <div class="bg-gray-50 py-20 px-4">
+            <div class="max-w-4xl mx-auto text-center animate-slide-in">
+                <h3 class="text-3xl font-bold text-gray-800 mb-4">
+                    ผู้ก่อตั้งโครงการ: คุณสราญ อมรดล
+                </h3>
+                <p class="text-lg text-gray-600 mb-8 max-w-2xl mx-auto">
+                    "ด้วยความเชื่อมั่นว่า 'การแบ่งปัน' คือสะพานที่เชื่อมหัวใจคนในสังคม
+                    โครงการ Share Smile จึงถือกำเนิดขึ้น เพื่อเป็นสื่อกลางในการส่งต่อความห่วงใย
+                    และสร้างรอยยิ้มให้กับผู้สูงอายุที่รอคอยความช่วยเหลือ"
+                </p>
+                <p class="text-md text-gray-500">
+                    - สราญ อมรดล -
+                </p>
+            </div>
+        </div>
+
+    </div> <!-- End Home Section -->
+
+    <!-- Explore Section -->
+    <div id="explore" class="section hidden">
+        <div class="max-w-7xl mx-auto px-4 py-12">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-800 mb-4">🔍 ค้นหาผู้ต้องการความช่วยเหลือ</h2>
+                <p class="text-lg text-gray-600">เลือกพื้นที่และประเภทความช่วยเหลือที่คุณสนใจ</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">🏠 จังหวัด</label>
+                        <select id="filter-province" class="form-input" onchange="applyFilters()">
+                            <option value="">ทุกจังหวัด</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">📊 สถานะ</label>
+                        <select id="filter-status" class="form-input" onchange="applyFilters()">
+                            <option value="">ทุกสถานะ</option>
+                            <option value="รอความช่วยเหลือ">รอความช่วยเหลือ</option>
+                            <option value="ได้รับความช่วยเหลือแล้ว">ได้รับความช่วยเหลือแล้ว</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">🔤 ค้นหาด้วยชื่อ</label>
+                        <input type="text" id="filter-search" class="form-input" placeholder="พิมพ์ชื่อที่ต้องการค้นหา..." oninput="applyFilters()">
+                    </div>
+                </div>
+                
+                <!-- Quick province selection -->
+                <div class="mt-6">
+                    <p class="text-sm font-medium text-gray-700 mb-3">🚀 เลือกจังหวัดด่วน</p>
+                    <div class="province-grid" id="province-chips">
+                        <!-- Province chips will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results count -->
+            <div class="flex justify-between items-center mb-6">
+                <p class="text-gray-600">พบ <span id="result-count" class="font-bold text-purple-600">0</span> รายการ</p>
+                <button onclick="resetFilters()" class="text-purple-600 hover:text-purple-700 font-medium">
+                    🔄 รีเซ็ตการค้นหา
+                </button>
+            </div>
+
+            <!-- Request Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="request-cards">
+                <!-- Cards will be populated by JavaScript -->
+            </div>
+
+            <!-- No results message -->
+            <div id="no-results" class="hidden text-center py-20">
+                <div class="text-6xl mb-4">😔</div>
+                <h3 class="text-2xl font-bold text-gray-700 mb-2">ไม่พบข้อมูลที่ค้นหา</h3>
+                <p class="text-gray-600">ลองเปลี่ยนเงื่อนไขการค้นหาใหม่</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Request Section -->
+    <div id="add" class="section hidden">
+        <div class="max-w-4xl mx-auto px-4 py-12">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-800 mb-4">➕ ลงทะเบียนผู้สูงอายุ</h2>
+                <p class="text-lg text-gray-600">กรอกข้อมูลผู้สูงอายุที่ต้องการความช่วยเหลือ</p>
+            </div>
+
+            <!-- Form -->
+            <form id="add-form" class="bg-white rounded-2xl shadow-xl p-8">
+                <!-- Step indicator -->
+                <div class="flex justify-between mb-8">
+                    <div class="flex-1 text-center">
+                        <div class="w-10 h-10 bg-purple-600 text-white rounded-full flex items-center justify-center mx-auto mb-2">1</div>
+                        <p class="text-sm text-gray-600">ข้อมูลทั่วไป</p>
+                    </div>
+                    <div class="flex-1 text-center">
+                        <div class="w-10 h-10 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center mx-auto mb-2" id="step-2">2</div>
+                        <p class="text-sm text-gray-600">ที่อยู่และตำแหน่ง</p>
+                    </div>
+                </div>
+
+                <!-- Step 1: General Information -->
+                <div id="form-step-1">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <span class="mr-1">👤</span> ชื่อ-นามสกุล <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="input-name" class="form-input" placeholder="กรุณากรอกชื่อ-นามสกุล" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <span class="mr-1">🎂</span> อายุ <span class="text-red-500">*</span>
+                            </label>
+                            <input type="number" id="input-age" class="form-input" placeholder="อายุ (ปี)" min="60" max="120" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="mr-1">📷</span> รูปภาพ (URL)
+                        </label>
+                        <input type="url" id="input-photo" class="form-input" placeholder="https://example.com/photo.jpg (ไม่บังคับ)">
+                        <p class="text-xs text-gray-500 mt-1">หากไม่มีรูปภาพ ระบบจะใช้รูปภาพเริ่มต้น</p>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="mr-1">📝</span> เรื่องราวและความต้องการ <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="input-story" class="form-input" rows="4" placeholder="อธิบายสถานการณ์ ความเป็นอยู่ และความต้องการความช่วยเหลือ" required></textarea>
+                        <p class="text-xs text-gray-500 mt-1">กรุณาอธิบายให้ละเอียดเพื่อให้ผู้ที่ต้องการช่วยเหลือเข้าใจสถานการณ์</p>
+                    </div>
+
+                    <button type="button" onclick="nextStep()" class="btn-primary w-full">
+                        ถัดไป <span class="ml-2">→</span>
+                    </button>
+                </div>
+
+                <!-- Step 2: Location -->
+                <div id="form-step-2" class="hidden">
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="mr-1">🏠</span> จังหวัด <span class="text-red-500">*</span>
+                        </label>
+                        <select id="input-province" class="form-input" required>
+                            <option value="">-- เลือกจังหวัด --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="mr-1">📍</span> ที่อยู่ <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-location" class="form-input" placeholder="บ้านเลขที่ หมู่ ตำบล อำเภอ" required>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="mr-1">🗺️</span> ปักหมุดตำแหน่งบนแผนที่ <span class="text-red-500">*</span>
+                        </label>
+                        <div id="map-picker" class="map-container mb-4"></div>
+                        <p class="text-sm text-gray-600 bg-blue-50 p-3 rounded-lg">
+                            💡 คลิกบนแผนที่เพื่อปักหมุดตำแหน่งที่ตั้งของผู้สูงอายุ
+                        </p>
+                        <input type="hidden" id="input-lat">
+                        <input type="hidden" id="input-lng">
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button type="button" onclick="prevStep()" class="flex-1 bg-gray-200 text-gray-700 px-6 py-3 rounded-full font-medium hover:bg-gray-300 transition-all">
+                            <span class="mr-2">←</span> ย้อนกลับ
+                        </button>
+                        <button type="submit" class="flex-1 btn-primary">
+                            <span class="mr-2">💾</span> บันทึกข้อมูล
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fab btn-primary" onclick="showSection('add')">
+        <span class="text-2xl">➕</span>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full animate-slide-in">
+            <div class="text-center">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">บันทึกข้อมูลสำเร็จ!</h3>
+                <p class="text-gray-600 mb-6">ขอบคุณที่ร่วมเป็นส่วนหนึ่งในการช่วยเหลือผู้สูงอายุ</p>
+                <button onclick="closeSuccessModal()" class="btn-primary">
+                    ตกลง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Modal -->
+    <div id="map-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden animate-slide-in">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-2xl font-bold text-gray-800" id="map-modal-title">📍 ตำแหน่ง</h3>
+                <button onclick="closeMapModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="detail-map" style="height: 500px;"></div>
+        </div>
+    </div>
+
+    <!-- === NEW: Footer with Credits === -->
+    <footer class="text-center py-10 bg-gray-800 text-gray-300 mt-20">
+        <p class="text-lg">
+            โครงการ Share Smile ริเริ่มโดย <strong>คุณสราญ อมรดล</strong>
+        </p>
+        <p class="text-sm text-gray-400 mt-2">
+            © 2024 Share Smile.
+        </p>
+    </footer>
+
+    <script>
+        // Thai provinces
+        const provinces = [
+            "กระบี่", "กรุงเทพมหานคร", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร",
+            "ขอนแก่น", "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท",
+            "ชัยภูมิ", "ชุมพร", "เชียงราย", "เชียงใหม่", "ตรัง",
+            "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม",
+            "นครราชสีมา", "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส",
+            "น่าน", "บึงกาฬ", "บุรีรัมย์", "ปทุมธานี", "ประจวบคีรีขันธ์",
+            "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา", "พังงา",
+            "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์",
+            "แพร่", "ภูเก็ต", "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน",
+            "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง", "ระยอง",
+            "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย",
+            "ศรีสะเกษ", "สกลนคร", "สงขลา", "สตูล", "สมุทรปราการ",
+            "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี", "สิงห์บุรี",
+            "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย",
+            "หนองบัวลำภู", "อ่างทอง", "อำนาจเจริญ", "อุดรธานี", "อุตรดิตถ์",
+            "อุทัยธานี", "อุบลราชสี"
+        ];
+
+        // Sample data
+        let elderlyData = [
+            {
+                id: 1,
+                name: "คุณยาย สมศรี ใจดี",
+                age: 78,
+                photo: "https://images.unsplash.com/photo-1581579438747-1dc8d17bbce4?w=400&h=400&fit=crop&crop=face",
+                story: "คุณยายสมศรีอาศัยอยู่คนเดียว บ้านชำรุดทรุดโทรม หลังคารั่วเมื่อฝนตก ต้องการความช่วยเหลือในการซ่อมแซมบ้านและค่าใช้จ่ายประจำวัน",
+                province: "นครราชสีมา",
+                location: "บ้านโนนสวรรค์ ต.โนนสวรรค์ อ.ชุมพวง",
+                lat: 14.7844,
+                lng: 102.1234,
+                status: "รอความช่วยเหลือ",
+                createdAt: new Date('2024-03-15')
+            },
+            {
+                id: 2,
+                name: "คุณตา วิชัย แสงทอง",
+                age: 82,
+                photo: "https://images.unsplash.com/photo-1566616213894-2d4e1baee5d8?w=400&h=400&fit=crop&crop=face",
+                story: "คุณตาวิชัยป่วยเป็นเบาหวาน ต้องฉีดอินซูลินทุกวัน แต่ไม่มีรายได้ ลูกหลานไปทำงานต่างจังหวัด ต้องการความช่วยเหลือค่ายาและอาหาร",
+                province: "เชียงใหม่",
+                location: "บ้านป่าแดง ต.ป่าแดง อ.เมือง",
+                lat: 18.7883,
+                lng: 98.9853,
+                status: "ได้รับความช่วยเหลือแล้ว",
+                createdAt: new Date('2024-03-10')
+            },
+            {
+                id: 3,
+                name: "คุณยาย มาลี รักดี",
+                age: 75,
+                photo: "https://images.unsplash.com/photo-1548142813-c348350df52b?w=400&h=400&fit=crop&crop=face",
+                story: "คุณยายมาลีขายขนมหน้าโรงเรียนเพื่อหาเลี้ยงชีพ แต่ช่วงนี้ขายไม่ค่อยได้ ต้องการเงินทุนในการรักษาตัวและซื้ออุปกรณ์ทำขนม",
+                province: "กรุงเทพมหานคร",
+                location: "ซ.รามคำแหง 24 แขวงหัวหมาก เขตบางกะปิ",
+                lat: 13.7563,
+                lng: 100.5018,
+                status: "รอความช่วยเหลือ",
+                createdAt: new Date('2024-03-18')
+            },
+            {
+                id: 4,
+                name: "คุณตา สมชาย ดาวเรือง",
+                age: 79,
+                photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face",
+                story: "คุณตาสมชายเป็นอัมพาตครึ่งตัวจากอุบัติเหตุ ต้องการรถเข็นและอุปกรณ์ช่วยในการดำรงชีวิต",
+                province: "ขอนแก่น",
+                location: "บ้านหนองบัว ต.บ้านเป็ด อ.เมือง",
+                lat: 16.4321,
+                lng: 102.8236,
+                status: "รอความช่วยเหลือ",
+                createdAt: new Date('2024-03-20')
+            }
+        ];
+
+        // Global variables
+        let mapPicker, detailMap;
+        let pickerMarker;
+        let currentSection = 'home';
+        let filteredData = [...elderlyData];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeProvinceSelects();
+            initializeProvinceChips();
+            showSection('home');
+        });
+
+        // Initialize province dropdowns
+        function initializeProvinceSelects() {
+            const filterSelect = document.getElementById('filter-province');
+            const inputSelect = document.getElementById('input-province');
+            
+            provinces.forEach(province => {
+                if (filterSelect) {
+                    const option = document.createElement('option');
+                    option.value = province;
+                    option.textContent = province;
+                    filterSelect.appendChild(option);
+                }
+                
+                if (inputSelect) {
+                    const option = document.createElement('option');
+                    option.value = province;
+                    option.textContent = province;
+                    inputSelect.appendChild(option);
+                }
+            });
+        }
+
+        // Initialize province chips
+        function initializeProvinceChips() {
+            const container = document.getElementById('province-chips');
+            if (!container) return;
+            
+            // Show only popular provinces as chips
+            const popularProvinces = ['กรุงเทพมหานคร', 'เชียงใหม่', 'ภูเก็ต', 'ขอนแก่น', 'นครราชสีมา', 'สงขลา'];
+            
+            popularProvinces.forEach(province => {
+                const chip = document.createElement('button');
+                chip.className = 'province-chip';
+                chip.textContent = province;
+                chip.onclick = () => selectProvinceChip(province);
+                container.appendChild(chip);
+            });
+        }
+
+        // Province chip selection
+        function selectProvinceChip(province) {
+            document.getElementById('filter-province').value = province;
+            
+            // Update chip styles
+            document.querySelectorAll('.province-chip').forEach(chip => {
+                if (chip.textContent === province) {
+                    chip.classList.add('active');
+                } else {
+                    chip.classList.remove('active');
+                }
+            });
+            
+            applyFilters();
+        }
+
+        // Show section
+        function showSection(sectionName) {
+            // Update nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+            });
+            
+            if (sectionName === 'home') {
+                document.getElementById('nav-home')?.classList.add('tab-active');
+                renderHomePage();
+            } else if (sectionName === 'explore') {
+                document.getElementById('nav-explore')?.classList.add('tab-active');
+                renderExplorePage();
+            } else if (sectionName === 'add') {
+                document.getElementById('nav-add')?.classList.add('tab-active');
+                initializeMapPicker();
+            }
+            
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName)?.classList.remove('hidden');
+            currentSection = sectionName;
+        }
+
+        // Render home page
+        function renderHomePage() {
+            // Update statistics
+            const total = elderlyData.length;
+            const helped = elderlyData.filter(e => e.status === 'ได้รับความช่วยเหลือแล้ว').length;
+            const pending = total - helped;
+            
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-helped').textContent = helped;
+            document.getElementById('stat-pending').textContent = pending;
+            
+            // Render recent requests
+            const recentContainer = document.getElementById('recent-requests');
+            recentContainer.innerHTML = '';
+            
+            const recent = elderlyData
+                .sort((a, b) => b.createdAt - a.createdAt)
+                .slice(0, 3);
+            
+            recent.forEach(elderly => {
+                recentContainer.appendChild(createElderlyCard(elderly));
+            });
+        }
+
+        // Render explore page
+        function renderExplorePage() {
+            applyFilters();
+        }
+
+        // Create elderly card
+        function createElderlyCard(elderly) {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-2xl shadow-lg overflow-hidden card-hover';
+            
+            const statusClass = elderly.status === 'ได้รับความช่วยเหลือแล้ว' ? 'status-completed' : 'status-pending';
+            const statusIcon = elderly.status === 'ได้รับความช่วยเหลือแล้ว' ? '✅' : '🙏';
+            
+            card.innerHTML = `
+                <div class="relative">
+                    <img src="${elderly.photo}" alt="${elderly.name}" 
+                         class="w-full h-48 object-cover"
+                         onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(elderly.name)}&size=400&background=e2e8f0&color=64748b'">
+                    <div class="${statusClass} status-badge">
+                        ${statusIcon} ${elderly.status}
+                    </div>
+                </div>
+                <div class="p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-1">${elderly.name}</h3>
+                    <p class="text-gray-600 mb-3">อายุ ${elderly.age} ปี • ${elderly.province}</p>
+                    <p class="text-gray-700 mb-4 line-clamp-3">${elderly.story}</p>
+                    <div class="flex items-center justify-between">
+                        <div class="text-sm text-gray-500">
+                            📍 ${elderly.location}
+                        </div>
+                        <button onclick="showLocation(${elderly.lat}, ${elderly.lng}, '${elderly.name}')" 
+                                class="text-purple-600 hover:text-purple-700 font-medium text-sm">
+                            ดูแผนที่ →
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const province = document.getElementById('filter-province').value;
+            const status = document.getElementById('filter-status').value;
+            const search = document.getElementById('filter-search').value.toLowerCase();
+            
+            filteredData = elderlyData.filter(elderly => {
+                const matchProvince = !province || elderly.province === province;
+                const matchStatus = !status || elderly.status === status;
+                const matchSearch = !search || elderly.name.toLowerCase().includes(search);
+                return matchProvince && matchStatus && matchSearch;
+            });
+            
+            // Update UI
+            const container = document.getElementById('request-cards');
+            const noResults = document.getElementById('no-results');
+            const resultCount = document.getElementById('result-count');
+            
+            container.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                container.classList.add('hidden');
+                noResults.classList.remove('hidden');
+            } else {
+                container.classList.remove('hidden');
+                noResults.classList.add('hidden');
+                
+                filteredData.forEach(elderly => {
+                    container.appendChild(createElderlyCard(elderly));
+                });
+            }
+            
+            resultCount.textContent = filteredData.length;
+        }
+
+        // Reset filters
+        function resetFilters() {
+            document.getElementById('filter-province').value = '';
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-search').value = '';
+            
+            document.querySelectorAll('.province-chip').forEach(chip => {
+                chip.classList.remove('active');
+            });
+            
+            applyFilters();
+        }
+
+        // Form steps
+        function nextStep() {
+            if (validateStep1()) {
+                document.getElementById('form-step-1').classList.add('hidden');
+                document.getElementById('form-step-2').classList.remove('hidden');
+                document.getElementById('step-2').classList.remove('bg-gray-300', 'text-gray-600');
+                document.getElementById('step-2').classList.add('bg-purple-600', 'text-white');
+            }
+        }
+
+        function prevStep() {
+            document.getElementById('form-step-2').classList.add('hidden');
+            document.getElementById('form-step-1').classList.remove('hidden');
+            document.getElementById('step-2').classList.add('bg-gray-300', 'text-gray-600');
+            document.getElementById('step-2').classList.remove('bg-purple-600', 'text-white');
+        }
+
+        function validateStep1() {
+            const name = document.getElementById('input-name').value.trim();
+            const age = document.getElementById('input-age').value;
+            const story = document.getElementById('input-story').value.trim();
+            
+            if (!name || !age || !story) {
+                // ใช้การแจ้งเตือนแบบ modal แทน alert()
+                // ในตัวอย่างนี้จะยังใช้ alert() เพื่อความกระชับ
+                alert('กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน');
+                return false;
+            }
+            
+            if (age < 60 || age > 120) {
+                alert('กรุณากรอกอายุที่ถูกต้อง (60-120 ปี)');
+                return false;
+            }
+            
+            return true;
+        }
+
+        // Initialize map picker
+        function initializeMapPicker() {
+            if (!mapPicker && document.getElementById('map-picker')) {
+                setTimeout(() => {
+                    mapPicker = L.map('map-picker').setView([13.7563, 100.5018], 13);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(mapPicker);
+                    
+                    mapPicker.on('click', function(e) {
+                        if (pickerMarker) {
+                            pickerMarker.setLatLng(e.latlng);
+                        } else {
+                            pickerMarker = L.marker(e.latlng).addTo(mapPicker);
+                        }
+                        
+                        document.getElementById('input-lat').value = e.latlng.lat;
+                        document.getElementById('input-lng').value = e.latlng.lng;
+                    });
+                }, 300);
+            }
+        }
+
+        // Show location
+        function showLocation(lat, lng, name) {
+            document.getElementById('map-modal-title').textContent = `📍 ตำแหน่งของ${name}`;
+            document.getElementById('map-modal').classList.remove('hidden');
+            
+            setTimeout(() => {
+                if (!detailMap) {
+                    detailMap = L.map('detail-map').setView([lat, lng], 15);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(detailMap);
+                } else {
+                    detailMap.setView([lat, lng], 15);
+                }
+                
+                // Clear existing markers
+                detailMap.eachLayer((layer) => {
+                    if (layer instanceof L.Marker) {
+                        detailMap.removeLayer(layer);
+                    }
+                });
+                
+                L.marker([lat, lng])
+                    .addTo(detailMap)
+                    .bindPopup(`<strong>${name}</strong>`)
+                    .openPopup();
+            }, 100);
+        }
+
+        // Close map modal
+        function closeMapModal() {
+            document.getElementById('map-modal').classList.add('hidden');
+        }
+
+        // Form submission
+        document.getElementById('add-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const lat = document.getElementById('input-lat').value;
+            const lng = document.getElementById('input-lng').value;
+            
+            if (!lat || !lng) {
+                alert('กรุณาปักหมุดตำแหน่งบนแผนที่');
+                return;
+            }
+            
+            const newElderly = {
+                id: elderlyData.length + 1,
+                name: document.getElementById('input-name').value,
+                age: parseInt(document.getElementById('input-age').value),
+                photo: document.getElementById('input-photo').value || `https://ui-avatars.com/api/?name=${encodeURIComponent(document.getElementById('input-name').value)}&size=400&background=e2e8f0&color=64748b`,
+                story: document.getElementById('input-story').value,
+                province: document.getElementById('input-province').value,
+                location: document.getElementById('input-location').value,
+                lat: parseFloat(lat),
+                lng: parseFloat(lng),
+                status: 'รอความช่วยเหลือ',
+                createdAt: new Date()
+            };
+            
+            elderlyData.push(newElderly);
+            
+            // Reset form
+            this.reset();
+            document.getElementById('input-lat').value = '';
+            document.getElementById('input-lng').value = '';
+            
+            if (pickerMarker) {
+                mapPicker.removeLayer(pickerMarker);
+                pickerMarker = null;
+            }
+            
+            // Show success modal
+            document.getElementById('success-modal').classList.remove('hidden');
+        });
+
+        // Close success modal
+        function closeSuccessModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            showSection('explore');
+        }
+
+        // Toggle mobile menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+    </script>
+</body>
+</html>
